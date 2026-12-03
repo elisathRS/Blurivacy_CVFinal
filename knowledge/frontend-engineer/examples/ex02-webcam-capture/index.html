@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Webcam capture with getUserMedia</title>
+<button id="take" type="button">Take Photo</button>
+<video id="preview" width="320" height="240"></video>
+<p id="msg" role="status"></p>
+<script type="module">
+import { openCamera, captureFrame, stopCamera, CAMERA_MESSAGES } from './camera.js';
+const video = document.getElementById('preview');
+document.getElementById('take').onclick = async () => {
+  const r = { secure: isSecureContext };
+  try {
+    const stream = await openCamera(video);
+    const track = stream.getVideoTracks()[0];
+    r.track = { kind: track.kind, label: track.label, state: track.readyState };
+    const frame = await captureFrame(video);
+    r.frame = { w: frame.width, h: frame.height }; frame.close();
+    stopCamera(video, stream);
+    r.after = { state: track.readyState, srcObject: video.srcObject };
+  } catch (e) {
+    r.error = e.name;
+    document.getElementById('msg').textContent = r.message = CAMERA_MESSAGES[e.name] ?? 'The camera could not start.';
+  }
+  window.__result = r;
+};
+window.__ready = true;
+</script>

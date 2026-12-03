@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Library grid: template + object URL lifecycle</title>
+<ul id="grid" aria-label="Library"></ul>
+<template id="tile">
+  <li><img width="64" height="64" alt=""><button type="button">Delete</button></li>
+</template>
+<script type="module">
+import { LibraryGrid } from './library-grid.js';
+const grid = new LibraryGrid(document.getElementById('grid'), document.getElementById('tile'));
+const thumb = async (color) => { const c = new OffscreenCanvas(8, 8); const g = c.getContext('2d'); g.fillStyle = color; g.fillRect(0, 0, 8, 8); return c.convertToBlob({ type: 'image/jpeg' }); };
+const photos = [{ id: 'a', name: '<img src=x onerror=alert(1)>', thumb: await thumb('red') }, { id: 'b', name: 'Party', thumb: await thumb('blue') }, { id: 'c', name: 'Office', thumb: await thumb('green') }];
+const fetchable = async (u) => { try { await (await fetch(u)).blob(); return true; } catch { return false; } };
+const out = { templateRendered: document.querySelectorAll('template li, #grid li').length };
+grid.render(photos);
+await Promise.all([...document.images].map((i) => i.decode()));
+out.afterRender = { tiles: document.querySelectorAll('#grid li').length, urls: grid.liveUrls.length, loaded: [...document.images].every((i) => i.naturalWidth === 8) };
+out.xss = { injectedImgs: document.querySelectorAll('#grid img').length, alt: document.querySelector('#grid img').alt };
+const removedUrl = grid.liveUrls[1];
+out.removedFetchableBefore = await fetchable(removedUrl);
+grid.render(photos.filter((p) => p.id !== 'b'));             // photo b deleted
+out.afterDelete = { tiles: document.querySelectorAll('#grid li').length, urls: grid.liveUrls.length, removedFetchable: await fetchable(removedUrl), keptFetchable: await fetchable(grid.liveUrls[0]) };
+grid.render([]);
+out.afterClear = { tiles: document.querySelectorAll('#grid li').length, urls: grid.liveUrls.length };
+window.__result = out;
+</script>

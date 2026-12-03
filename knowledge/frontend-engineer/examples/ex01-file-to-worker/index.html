@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>File input → createImageBitmap → transfer to worker → Blob</title>
+<label>Choose a photo <input id="file" type="file" accept="image/*"></label>
+<output id="out" aria-live="polite"></output>
+<script type="module">
+const worker = new Worker('worker.js');                          // classic worker
+const input = document.getElementById('file');
+input.addEventListener('change', async () => {
+  const file = input.files[0];
+  if (!file || !file.type.startsWith('image/')) return;
+  // Decode off the main thread's critical path; apply EXIF orientation (default 'from-image', set explicitly).
+  const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+  const noRotate = await createImageBitmap(file, { imageOrientation: 'none' });
+  const raw = { w: noRotate.width, h: noRotate.height }; noRotate.close();
+  const sent = { w: bitmap.width, h: bitmap.height };
+  const reply = await new Promise((resolve) => {
+    worker.onmessage = (e) => resolve(e.data);
+    worker.postMessage({ id: 1, bitmap }, [bitmap]);             // transfer: no copy of the pixels
+  });
+  const blobHead = new Uint8Array(await reply.blob.slice(0, 2).arrayBuffer());
+  document.getElementById('out').textContent = `Ready: ${reply.w}×${reply.h}`;
+  window.__result = { fileType: file.type, raw, sent, bitmapAfterTransfer: { w: bitmap.width, h: bitmap.height }, reply: { ...reply, blob: { type: reply.blob.type, size: reply.blob.size, soi: [...blobHead] } } };
+});
+window.__ready = true;
+</script>

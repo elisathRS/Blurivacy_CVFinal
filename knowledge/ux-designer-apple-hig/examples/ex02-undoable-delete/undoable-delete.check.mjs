@@ -16,11 +16,11 @@ try {
   assert(s.names.join() === 'Beach,Office' && s.dialogs === 0, 'delete is immediate, with no alert or confirmation dialog');
   assert(s.toast && s.committed.length === 0, 'an Undo toast is shown and nothing is deleted from storage yet');
   assert(/deleted\. Undo is available/.test(s.status), `the live region announces it: "${s.status}"`);
-  assert(s.focus === 'Delete photo Beach', 'focus moves to a remaining tile, not to <body>');
+  assert(s.focus === 'Delete Beach', 'focus moves to a remaining tile, not to <body>');
   await page.keyboard.press('Control+z');
   s = await st();
   assert(s.names.join() === 'Beach,Party,Office' && !s.toast, 'Ctrl+Z restores the photo at its original position');
-  assert(s.focus === 'Delete photo Party' && /restored/.test(s.status), 'the result of the undo is shown: focus on the restored tile, announced');
+  assert(s.focus === 'Delete Party' && /restored/.test(s.status), 'the result of the undo is shown: focus on the restored tile, announced');
   await page.click('[data-id="p2"]');
   await page.waitForTimeout(900);
   s = await st();

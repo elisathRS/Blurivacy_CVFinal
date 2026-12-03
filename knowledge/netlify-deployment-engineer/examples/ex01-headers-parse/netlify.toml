@@ -1,0 +1,40 @@
+# Proposed Blurivacy netlify.toml (static site, no build command). Verified by headers.check.mjs.
+[build]
+  publish = "public"
+
+# Versioned, never-changing assets: cache for a year without revalidation.
+[[headers]]
+  for = "/vendor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/models/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+    Content-Type = "application/xml; charset=utf-8"
+
+# App shell and worker: always revalidate so a deploy shows up on the next load.
+# "/" needs its own rule: the "/index.html" pattern does not match a request for "/" (verified with the parser).
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/cv-worker.js"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+# Security headers for every path. No Cache-Control here, so it never overlaps the rules above.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "camera=(self), microphone=(), geolocation=()"

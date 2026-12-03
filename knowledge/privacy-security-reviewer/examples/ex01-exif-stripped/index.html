@@ -1,0 +1,12 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Re-encoding through a canvas drops EXIF</title>
+<script type="module">
+// The same path the app uses: fetch/File → createImageBitmap → OffscreenCanvas → convertToBlob(JPEG).
+const input = await (await fetch('/knowledge/_shared/fixtures/exif-rotated.jpg')).blob();
+const bmp = await createImageBitmap(input);
+const c = new OffscreenCanvas(bmp.width, bmp.height); c.getContext('2d').drawImage(bmp, 0, 0); bmp.close();
+const out = await c.convertToBlob({ type: 'image/jpeg', quality: 0.9 });
+const b64 = (u8) => btoa(String.fromCharCode(...u8));
+window.__result = { input: b64(new Uint8Array(await input.arrayBuffer())), output: b64(new Uint8Array(await out.arrayBuffer())), w: c.width, h: c.height };
+</script>

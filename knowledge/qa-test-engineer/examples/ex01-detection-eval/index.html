@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Detection evaluation set</title>
+<img id="photo" src="/knowledge/_shared/fixtures/astronaut.png" alt="">
+<script src="/knowledge/_shared/tools/cv-loader.js"></script>
+<script src="/knowledge/opencvjs-expert/examples/ex02-face-blur-pipeline/blur-faces.js"></script>
+<script>
+// Builds a tiny labelled set from the public-domain portrait: the original, a mirrored copy, two copies side by side,
+// and a blank image (no faces), then runs the real pipeline (blurFaces) on each and returns its boxes.
+(async () => {
+  const img = document.getElementById('photo'); if (!img.complete) await new Promise((r) => (img.onload = r));
+  const { cv } = await loadOpenCv('/_vendor/opencv.js');
+  const clf = await loadClassifier(cv, '/_vendor/haarcascade_frontalface_default.xml', 'haarcascade_frontalface_default.xml');
+  const canvasOf = (w, h, draw) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')); return c; };
+  const set = {
+    original: canvasOf(512, 512, (g) => g.drawImage(img, 0, 0)),
+    mirrored: canvasOf(512, 512, (g) => { g.translate(512, 0); g.scale(-1, 1); g.drawImage(img, 0, 0); }),
+    pair: canvasOf(1024, 512, (g) => { g.drawImage(img, 0, 0); g.drawImage(img, 512, 0); }),
+    blank: canvasOf(512, 512, (g) => { g.fillStyle = '#8a8a8a'; g.fillRect(0, 0, 512, 512); }),
+  };
+  const out = {};
+  for (const [name, c] of Object.entries(set)) {
+    const src = cv.imread(c);
+    try { const t = performance.now(); out[name] = { boxes: blurFaces(cv, src, clf, {}), ms: Math.round(performance.now() - t) }; }
+    finally { src.delete(); }
+  }
+  clf.delete();
+  window.__result = out;
+})().catch((e) => { window.__result = { error: String(e) }; });
+</script>

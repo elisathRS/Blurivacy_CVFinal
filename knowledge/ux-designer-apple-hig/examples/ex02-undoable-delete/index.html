@@ -26,7 +26,7 @@ function render() {
   grid.replaceChildren(...photos.map((p) => {
     const li = document.createElement('li');
     const b = document.createElement('button'); b.type = 'button'; b.dataset.id = p.id;
-    b.textContent = `Delete ${p.name}`; b.setAttribute('aria-label', `Delete photo ${p.name}`);
+    b.textContent = `Delete ${p.name}`;                 // the visible label IS the accessible name (WCAG 2.5.3 Label in Name)
     b.onclick = () => del(p.id);
     li.append(b); return li;
   }));
