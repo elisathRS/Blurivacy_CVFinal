@@ -32,6 +32,7 @@ uploads: images never leave the device.
 | 3 | [03-indexeddb-storage.md](03-indexeddb-storage.md) | Schema for photos (Blobs), settings, history and the cached Haar XML; versioning and migrations; transactions; quotas, `QuotaExceededError`, eviction, `persist()` |
 | 4 | [04-netlify-deployment.md](04-netlify-deployment.md) | Serving opencv.js (≈10.4 MiB), Wasm and the XML (≈908 KiB) on Netlify: layout, `netlify.toml`/`_headers`, MIME types, caching headers, compression, CSP/COOP/COEP, verification with `curl` |
 | 5 | [05-troubleshooting-hangs-and-devtools.md](05-troubleshooting-hangs-and-devtools.md) | Why it can hang (stuck worker, blocked DB upgrade, memory, failed classifier loading, quota, stale cache) and step-by-step fixes in Chrome DevTools (Application → IndexedDB, Storage, Clear site data, workers) |
+| — | [expert-roster.md](expert-roster.md) | The 12 expert agents that design, build, test and deploy the app, and which skills each one owns or shares |
 
 ## Key decisions (one-line summary for every agent)
 
