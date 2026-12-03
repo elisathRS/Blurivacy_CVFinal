@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glass toolbar over a photo</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="glass.css">
+<div class="stage">
+  <img src="/knowledge/_shared/fixtures/astronaut.png" alt="Portrait photo with one face, being edited">
+  <div class="toolbar glass" role="toolbar" aria-label="Photo actions">
+    <button class="btn" type="button">Retake</button>
+    <button class="btn danger" type="button">Discard</button>
+    <button class="btn primary" type="button">Save</button>
+  </div>
+</div>
+<script>
+  const s = (sel) => getComputedStyle(document.querySelector(sel));
+  window.probe = () => ({
+    toolbarBg: s('.toolbar').backgroundColor, backdrop: s('.toolbar').backdropFilter,
+    bodyBg: s('body').backgroundColor, label: s('body').color,
+    btn: [...document.querySelectorAll('.btn')].map((b) => [b.getBoundingClientRect().width, b.getBoundingClientRect().height]),
+    transition: s('.btn').transitionDuration,
+  });
+  window.__result = true;
+</script>

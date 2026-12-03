@@ -1,0 +1,32 @@
+{
+  "about": "Every user-facing string, by id. kind: button | alertTitle | alertButton | status | error | empty | toast. Linted by copy.check.mjs.",
+  "strings": {
+    "library.empty.title":      { "kind": "empty",  "text": "Blur faces before you share." },
+    "library.empty.promise":    { "kind": "empty",  "text": "Faces are blurred on your device. Nothing is uploaded, and originals are never saved." },
+    "library.upload":           { "kind": "button", "text": "Upload Photo" },
+    "library.camera":           { "kind": "button", "text": "Take Photo" },
+    "camera.context":           { "kind": "status", "text": "Your camera is used only on this device." },
+    "camera.denied":            { "kind": "error",  "text": "Camera is off for this site. You can still upload a photo." },
+    "status.model":             { "kind": "status", "text": "Getting the face detector ready" },
+    "status.decode":            { "kind": "status", "text": "Opening photo" },
+    "status.detect":            { "kind": "status", "text": "Finding faces" },
+    "status.slow":              { "kind": "status", "text": "This is taking longer than usual" },
+    "review.found":             { "kind": "status", "text": "{count, plural, =0 {No faces found} one {1 face found} other {# faces found}}" },
+    "review.none.hint":         { "kind": "status", "text": "Add a face box by hand, or save as is." },
+    "review.addFace":           { "kind": "button", "text": "Add Face" },
+    "review.save":              { "kind": "button", "text": "Save" },
+    "review.discard":           { "kind": "button", "text": "Discard" },
+    "toast.saved":              { "kind": "toast",  "text": "Saved to Library" },
+    "toast.deleted":            { "kind": "toast",  "text": "Deleted \"{name}\"" },
+    "toast.undo":               { "kind": "button", "text": "Undo" },
+    "error.detect":             { "kind": "error",  "text": "Face detection stopped. Your photo wasn't saved." },
+    "error.decode":             { "kind": "error",  "text": "This photo can't be opened. Try a JPEG, PNG or HEIC photo." },
+    "error.storageFull":        { "kind": "error",  "text": "Storage is full. Delete some photos, then save again." },
+    "alert.deleteAll.title":    { "kind": "alertTitle",  "text": "Delete all {count} photos?" },
+    "alert.deleteAll.message":  { "kind": "status",      "text": "This can't be undone." },
+    "alert.deleteAll.confirm":  { "kind": "alertButton", "text": "Delete All" },
+    "alert.deleteAll.cancel":   { "kind": "alertButton", "text": "Cancel" },
+    "alert.blocked.title":      { "kind": "alertTitle",  "text": "Close other Blurivacy tabs to finish updating" },
+    "alert.blocked.retry":      { "kind": "alertButton", "text": "Try Again" }
+  }
+}

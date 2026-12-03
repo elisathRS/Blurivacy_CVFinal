@@ -1,0 +1,12 @@
+import { runPage, assert } from '../../../_shared/tools/browser.mjs';
+const { result } = await runPage('knowledge/indexeddb-expert/examples/ex01-open-upgrade-blocked/index.html', { timeout: 30_000 });
+console.log(JSON.stringify(result, null, 2));
+const L = result.log;
+assert(L[0] === 'upgradeneeded 0→1', 'a new database fires upgradeneeded with oldVersion 0');
+assert(L.some((l) => l.startsWith('blocked')), 'opening v2 while a v1 connection is open (and ignores versionchange) fires blocked');
+assert(L.indexOf('old tab closes its connection') < L.indexOf('upgradeneeded 1→2'), 'the upgrade 1→2 runs only after the old connection closed');
+assert(result.blockedMs >= 300, `open(v2) stayed pending for ${result.blockedMs} ms while blocked`);
+assert(result.indexNames.join() === 'createdAt,faceCount' && result.viaIndex?.id === 'a', 'the v2 migration added the faceCount index and existing data is queryable through it');
+assert(L.includes('v2 got versionchange → close()') && !result.v3Blocked, 'a connection that closes on versionchange does not block the next upgrade');
+assert(result.versionError === 'VersionError', 'opening a lower version than on disk rejects with VersionError');
+assert(result.fractionalUpgraded === false, 'version 3.4 is treated as 3: no upgradeneeded');

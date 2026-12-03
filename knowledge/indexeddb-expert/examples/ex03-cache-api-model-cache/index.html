@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Cache API model cache with validation</title>
+<script type="module">
+import { getModel, deleteOldModelCaches, MODEL_CACHE } from './model-cache.js';
+const XML = '/_vendor/haarcascade_frontalface_default.xml';
+let netCalls = 0;
+const counted = (u) => { netCalls++; return fetch(u); };
+const out = {};
+await (await caches.open('blurivacy-models-opencv-4.12.0')).put('/old', new Response('x'));   // a leftover from an old version
+
+const a = await getModel(XML, { fetchImpl: counted });
+const b = await getModel(XML, { fetchImpl: counted });
+out.first = { from: a.from, bytes: a.buf.byteLength }; out.second = { from: b.from, bytes: b.buf.byteLength }; out.netCallsAfterTwo = netCalls;
+
+// Corrupt the cached copy (e.g. a truncated write): the next read detects it, deletes it, refetches.
+await (await caches.open(MODEL_CACHE)).put(XML, new Response('<?xml version="1.0"?><trunc'));
+const c = await getModel(XML, { fetchImpl: counted });
+out.afterCorruption = { from: c.from, bytes: c.buf.byteLength };
+
+// An HTML page served with 200 (SPA fallback) is rejected and NOT cached.
+const htmlUrl = '/knowledge/indexeddb-expert/examples/ex03-cache-api-model-cache/index.html';
+try { await getModel(htmlUrl); out.html = 'accepted?!'; } catch (e) { out.html = e.message; }
+out.htmlCached = !!(await (await caches.open(MODEL_CACHE)).match(htmlUrl));
+
+out.removed = await deleteOldModelCaches();
+out.cachesNow = await caches.keys();
+window.__result = out;
+</script>

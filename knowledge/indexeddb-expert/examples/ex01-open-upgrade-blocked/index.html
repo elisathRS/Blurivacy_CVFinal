@@ -1,0 +1,71 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>open(), onupgradeneeded, versions, onblocked, versionchange, VersionError</title>
+<script type="module">
+// Two connections in one page stand in for "old tab" and "new tab" (same origin, same database).
+const NAME = 'kb-ex01-' + Date.now();
+const log = [];
+function open(version, { onversionchange, migrate } = {}) {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(NAME, version);
+    req.onupgradeneeded = (e) => {                     // MDN: "the only place where you can alter the structure of the database"
+      log.push(`upgradeneeded ${e.oldVersion}→${e.newVersion}`);
+      migrate(req.result, e.oldVersion, e.newVersion, req.transaction);
+    };
+    req.onblocked = (e) => log.push(`blocked (open v${version}; old connection still at v${e.oldVersion})`);
+    req.onsuccess = () => {
+      const db = req.result;
+      if (onversionchange) db.onversionchange = (e) => onversionchange(db, e);
+      resolve(db);
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+// One migration step per version, run in order from oldVersion+1 to newVersion. Never decrement the version.
+const STEPS = {
+  1: (db) => {
+    const photos = db.createObjectStore('photos', { keyPath: 'id' });
+    photos.createIndex('createdAt', 'createdAt');
+    db.createObjectStore('settings', { keyPath: 'key' });
+    db.createObjectStore('history', { autoIncrement: true }).createIndex('at', 'at');
+  },
+  2: (db, tx) => tx.objectStore('photos').createIndex('faceCount', 'faceCount'),
+  3: () => {},
+};
+function migrate(db, oldVersion, newVersion, tx) {
+  for (let v = oldVersion + 1; v <= newVersion; v++) STEPS[v](db, tx);
+}
+
+// A. "Old tab" opens v1 and does NOT listen for versionchange.
+const oldTab = await open(1, { migrate });
+oldTab.transaction('photos', 'readwrite').objectStore('photos').put({ id: 'a', createdAt: 1, faceCount: 2 });
+
+// B. "New tab" opens v2: blocked until the old connection closes. We close it after 300 ms ("user closes the tab").
+const t0 = performance.now();
+const pending = open(2, { migrate, onversionchange: (db) => { log.push('v2 got versionchange → close()'); db.close(); } });
+await new Promise((r) => setTimeout(r, 300));
+log.push('old tab closes its connection');
+oldTab.close();
+const v2 = await pending;
+const blockedMs = Math.round(performance.now() - t0);
+const indexNames = [...v2.transaction('photos').objectStore('photos').indexNames];
+const viaIndex = await new Promise((r) => { const q = v2.transaction('photos').objectStore('photos').index('faceCount').get(2); q.onsuccess = () => r(q.result); });
+
+// C. A good citizen: v2 connection closes on versionchange, so the v3 open is NOT blocked.
+const before = log.length;
+const v3 = await open(3, { migrate });
+const v3Blocked = log.slice(before).some((l) => l.startsWith('blocked'));
+v3.close();
+
+// D. Opening a LOWER version than on disk → VersionError (e.g. after a deploy rollback).
+let versionError = null;
+try { (await open(2, { migrate })).close(); } catch (e) { versionError = e.name; }
+
+// E. Version numbers are integers: 3.4 rounds down to 3 → no upgradeneeded.
+const before2 = log.length;
+(await open(3.4, { migrate: () => log.push('unexpected') })).close();
+const fractionalUpgraded = log.slice(before2).some((l) => l.startsWith('upgradeneeded'));
+
+await new Promise((r) => { const d = indexedDB.deleteDatabase(NAME); d.onsuccess = d.onerror = r; });
+window.__result = { log, blockedMs, indexNames, viaIndex, v3Blocked, versionError, fractionalUpgraded };
+</script>

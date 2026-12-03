@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Delete one photo: no alert, immediate, undoable</title>
+<style>
+  body { font: 17px/1.4 system-ui, sans-serif; margin: 16px; }
+  ul { list-style: none; padding: 0; display: flex; gap: 8px; }
+  li button { min-width: 44px; min-height: 44px; }
+  .toast { position: fixed; bottom: 16px; left: 16px; padding: 8px 12px; border-radius: 12px; background: #1d1d1f; color: #fff; display: flex; gap: 12px; align-items: center; }
+  .toast[hidden] { display: none; }
+  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .toast button { min-height: 44px; color: #4aa3ff; background: none; border: 0; font: 600 17px system-ui; }
+</style>
+<!-- HIG Alerts: "Avoid displaying alerts for common, undoable actions, even when they're destructive."
+     HIG Undo: "Show the results of an undo or redo." MDN aria-live: the region exists (empty) from page load. -->
+<ul id="grid" aria-label="Library"></ul>
+<div id="status" class="visually-hidden" aria-live="polite"></div>
+<div id="toast" class="toast" hidden><span id="toast-text"></span><button id="undo" type="button">Undo</button></div>
+<script type="module">
+const UNDO_MS = Number(new URLSearchParams(location.search).get('undoMs') ?? 5000);
+let photos = ['Beach', 'Party', 'Office'].map((name, i) => ({ id: 'p' + i, name }));
+const committed = [];                   // what really got deleted from storage
+let pending = null;                     // { photo, index, timer }
+const grid = document.getElementById('grid'), toast = document.getElementById('toast'), status = document.getElementById('status');
+function render() {
+  grid.replaceChildren(...photos.map((p) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.id = p.id;
+    b.textContent = `Delete ${p.name}`; b.setAttribute('aria-label', `Delete photo ${p.name}`);
+    b.onclick = () => del(p.id);
+    li.append(b); return li;
+  }));
+}
+function commit() {                     // the actual DB delete happens only when the undo window closes
+  if (!pending) return;
+  clearTimeout(pending.timer); committed.push(pending.photo.id); pending = null; toast.hidden = true;
+}
+function del(id) {
+  commit();                             // a second delete commits the first: one undo slot, predictable
+  const index = photos.findIndex((p) => p.id === id);
+  const [photo] = photos.splice(index, 1);
+  render();
+  pending = { photo, index, timer: setTimeout(commit, UNDO_MS) };
+  document.getElementById('toast-text').textContent = `Deleted "${photo.name}"`;
+  toast.hidden = false;
+  status.textContent = `Photo ${photo.name} deleted. Undo is available.`;
+  (grid.querySelector('button') ?? document.getElementById('undo')).focus();   // focus never lands on <body>
+}
+document.getElementById('undo').onclick = () => {
+  if (!pending) return;
+  const { photo, index, timer } = pending; clearTimeout(timer); pending = null;
+  photos.splice(index, 0, photo); render(); toast.hidden = true;
+  status.textContent = `Photo ${photo.name} restored.`;
+  grid.querySelector(`[data-id="${photo.id}"]`).focus();                     // show the result of the undo
+};
+document.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'z') document.getElementById('undo').click(); });
+render();
+window.state = () => ({ names: photos.map((p) => p.name), committed: [...committed], toast: !toast.hidden, status: status.textContent,
+  focus: document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent, dialogs: document.querySelectorAll('dialog,[role=alertdialog]').length });
+window.__result = true;
+</script>

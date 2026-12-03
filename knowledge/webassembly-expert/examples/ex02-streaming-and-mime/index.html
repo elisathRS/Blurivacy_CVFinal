@@ -1,0 +1,33 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>instantiateStreaming and the application/wasm MIME type</title>
+<script type="module">
+// MDN: "The Response object (or a promise that will fulfill with one) must have the MIME type application/wasm."
+// WebAssembly Web API spec: anything else, "including the empty application/wasm;", rejects with a TypeError.
+// The page fetches the same tiny.wasm under four query strings; the test server labels each with a different Content-Type.
+async function load(url) {
+  const t0 = performance.now();
+  try {
+    const { instance, module } = await WebAssembly.instantiateStreaming(fetch(url));
+    return { url, ok: true, exports: WebAssembly.Module.exports(module).map((e) => e.name), ms: +(performance.now() - t0).toFixed(1),
+             memoryBytes: instance.exports.memory.buffer.byteLength };
+  } catch (e) {
+    return { url, ok: false, error: `${e.name}: ${e.message}` };
+  }
+}
+// The fallback Emscripten uses when streaming fails: fetch the bytes, then instantiate(ArrayBuffer). Any MIME type works.
+async function loadWithFallback(url) {
+  try { await WebAssembly.instantiateStreaming(fetch(url)); return { url, via: 'streaming' }; }
+  catch (e) {
+    if (!(e instanceof TypeError)) throw e;
+    const bytes = await (await fetch(url)).arrayBuffer();
+    await WebAssembly.instantiate(bytes);
+    return { url, via: 'arrayBuffer fallback', reason: e.message };
+  }
+}
+const base = 'tiny.wasm';
+window.__result = {
+  results: await Promise.all(['?mime=correct', '?mime=octet', '?mime=charset', '?mime=empty-param'].map((q) => load(base + q))),
+  fallback: await loadWithFallback(base + '?mime=octet'),
+};
+</script>

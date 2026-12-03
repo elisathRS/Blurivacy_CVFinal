@@ -1,0 +1,19 @@
+{
+  "about": "Blurivacy main flow as a state machine. Each state: what the person sees, the status text, and every way out. Async states must have progress, a timeout and an error exit; error states must offer recovery.",
+  "initial": "library",
+  "states": {
+    "library":        { "sees": "Grid of blurred photos, or the empty state with the privacy promise", "on": { "UPLOAD": "decoding", "TAKE_PHOTO": "camera_permission", "OPEN_PHOTO": "viewer" } },
+    "camera_permission": { "sees": "One line of context, then the browser prompt", "async": true, "status": "Waiting for camera permission", "on": { "GRANTED": "camera", "DENIED": "camera_denied", "TIMEOUT": "camera_denied" } },
+    "camera_denied":  { "error": true, "sees": "Camera is off for this site. Upload still works.", "on": { "UPLOAD": "decoding", "CLOSE": "library" } },
+    "camera":         { "sees": "Live preview, Capture and Cancel", "on": { "CAPTURE": "decoding", "CANCEL": "library" } },
+    "decoding":       { "async": true, "status": "Opening photo", "progress": "stage 1 of 4", "on": { "DONE": "detecting", "ERROR": "decode_failed", "TIMEOUT": "decode_failed", "CANCEL": "library" } },
+    "decode_failed":  { "error": true, "sees": "This photo can't be opened. Try a JPEG, PNG or HEIC photo.", "on": { "UPLOAD": "decoding", "CLOSE": "library" } },
+    "detecting":      { "async": true, "status": "Finding faces", "progress": "stage 2 of 4", "on": { "DONE": "review", "ERROR": "detect_failed", "TIMEOUT": "detect_failed", "CANCEL": "library" } },
+    "detect_failed":  { "error": true, "sees": "Face detection stopped. Your photo wasn't saved.", "on": { "RETRY": "detecting", "ADD_BY_HAND": "review", "CLOSE": "library" } },
+    "review":         { "sees": "Blurred preview, face boxes, N faces found (0 is a valid result)", "on": { "EDIT_BOX": "review", "UNDO": "review", "SAVE": "saving", "DISCARD": "library" } },
+    "saving":         { "async": true, "status": "Saving to Library", "progress": "stage 4 of 4", "on": { "DONE": "library", "QUOTA": "storage_full", "ERROR": "save_failed", "TIMEOUT": "save_failed" } },
+    "storage_full":   { "error": true, "sees": "Storage is full. Delete some photos, then save again.", "on": { "MANAGE": "library", "RETRY": "saving", "BACK": "review" } },
+    "save_failed":    { "error": true, "sees": "The photo wasn't saved.", "on": { "RETRY": "saving", "BACK": "review" } },
+    "viewer":         { "sees": "One saved photo; Delete (undoable), Share, Close", "on": { "DELETE": "library", "CLOSE": "library" } }
+  }
+}

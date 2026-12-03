@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>ex02 — detect faces and Gaussian-blur them</title></head>
+<body>
+<img id="photo" src="/knowledge/_shared/fixtures/astronaut.png" alt="NASA astronaut portrait (public domain)">
+<canvas id="out"></canvas>
+<script src="/knowledge/_shared/tools/cv-loader.js"></script>
+<script src="blur-faces.js"></script>
+<script>
+// Sharpness inside a rect = variance of the Laplacian of the gray image (a standard focus/blur measure).
+// Fine detail (eyes, edges, skin texture) gives a high value; a strong Gaussian blur drives it towards 0.
+function sharpness(cv, rgba, r) {
+  const roi = rgba.roi(new cv.Rect(r.x, r.y, r.width, r.height)), g = new cv.Mat(), lap = new cv.Mat();
+  try {
+    cv.cvtColor(roi, g, cv.COLOR_RGBA2GRAY, 0);
+    cv.Laplacian(g, lap, cv.CV_64F, 1, 1, 0, cv.BORDER_DEFAULT);
+    const d = lap.data64F; let s = 0, s2 = 0;
+    for (let i = 0; i < d.length; i++) { s += d[i]; s2 += d[i] * d[i]; }
+    const m = s / d.length; return s2 / d.length - m * m;
+  } finally { roi.delete(); g.delete(); lap.delete(); }
+}
+(async () => {
+  try {
+    const img = document.getElementById('photo');
+    if (!img.complete) await new Promise((r) => (img.onload = r));
+    const { cv } = await loadOpenCv('/_vendor/opencv.js');
+    const clf = await loadClassifier(cv, '/_vendor/haarcascade_frontalface_default.xml', 'haarcascade_frontalface_default.xml');
+    const src = cv.imread(img);                       // CV_8UC4, RGBA
+    // Deep copy for the before/after comparison. NOT src.clone(): in builds made with Emscripten ≥ 3.1.71
+    // and without OpenCV 4.13's helpers.js fix, Mat.clone() is Embind's SHALLOW handle copy (it shares
+    // pixels with src; opencv/opencv#27572). copyTo() always allocates new pixel memory.
+    const original = new cv.Mat(); src.copyTo(original);
+    try {
+      const t = performance.now();
+      const faces = blurFaces(cv, src, clf, {});
+      const ms = Math.round(performance.now() - t);
+      cv.imshow('out', src);                          // display the blurred result
+      const stats = faces.map((f) => ({ ...f, sharpBefore: +sharpness(cv, original, f).toFixed(1), sharpAfter: +sharpness(cv, src, f).toFixed(1) }));
+      // A corner far from any face must be untouched (blur stays inside the face boxes).
+      const corner = { x: 0, y: 0, width: 40, height: 40 };
+      const cornerUnchanged = sharpness(cv, original, corner) === sharpness(cv, src, corner);
+      window.__result = { ok: true, size: [src.cols, src.rows], type: src.type() === cv.CV_8UC4 ? 'CV_8UC4' : src.type(), faces: stats, ms, cornerUnchanged };
+    } finally { src.delete(); original.delete(); clf.delete(); }
+  } catch (e) { window.__result = { ok: false, error: String(e && e.stack || e) }; }
+})();
+</script>
+</body>
+</html>

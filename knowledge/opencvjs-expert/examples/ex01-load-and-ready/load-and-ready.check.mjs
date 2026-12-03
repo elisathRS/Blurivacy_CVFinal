@@ -1,0 +1,10 @@
+import { runPage, assert } from '../../../_shared/tools/browser.mjs';
+const { result, logs } = await runPage('knowledge/opencvjs-expert/examples/ex01-load-and-ready/index.html');
+console.log(JSON.stringify(result, null, 2));
+if (!result.ok) console.log(logs.join('\n'));
+assert(result.ok, 'opencv.js and the cascade loaded without error (no hang, no thenable loop)');
+assert(result.signals.length >= 1, `readiness detected via: ${result.signals.join(', ')}`);
+assert(result.matOk, 'cv.Mat works after readiness');
+assert(result.hasGetBuildInformation && result.version !== 'unknown', `cv.getBuildInformation() reports OpenCV ${result.version}`);
+assert(result.cascadeBytes === 930127, 'cascade is the 930,127-byte haarcascade_frontalface_default.xml (4.13.0)');
+console.log(`  i page-global Module.onRuntimeInitialized fired: ${result.signals.includes('Module.onRuntimeInitialized')} (informational: build-dependent)`);

@@ -1,0 +1,37 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Atomic Blob save across two stores, surviving a reload</title>
+<script type="module">
+import { openDb, savePhoto, listPhotos, count } from './photo-db.js';
+const phase = new URLSearchParams(location.search).get('phase');
+const db = await openDb();
+const out = { phase };
+if (phase === 'write') {
+  // A real JPEG Blob from a canvas (stands in for the blurred photo).
+  const c = new OffscreenCanvas(64, 48); const g = c.getContext('2d'); g.fillStyle = '#3a7'; g.fillRect(0, 0, 64, 48);
+  const blob = await c.convertToBlob({ type: 'image/jpeg', quality: 0.9 });
+  await savePhoto(db, { id: 'p1', blob, faces: [{ x: 1, y: 2, width: 10, height: 10 }] });
+  out.savedBytes = blob.size;
+  // Atomicity: the second save reuses id 'p1' → add() fails with ConstraintError → the WHOLE transaction
+  // aborts, so its history row is rolled back too.
+  try { await savePhoto(db, { id: 'p1', blob, faces: [] }); out.duplicate = 'saved?!'; }
+  catch (e) { out.duplicate = e.name; }
+  out.historyAfterDuplicate = await count(db, 'history');
+  // Pitfall: preventDefault() on the failed request's error event cancels the abort → the other write commits.
+  await new Promise((resolve) => {
+    const tx = db.transaction(['photos', 'history'], 'readwrite');
+    tx.objectStore('photos').add({ id: 'p1', createdAt: 0, blob }).onerror = (e) => e.preventDefault();
+    tx.objectStore('history').add({ at: Date.now(), action: 'save', photoId: 'p1', faceCount: 0 });
+    tx.oncomplete = () => resolve(out.swallowed = 'committed'); tx.onabort = () => resolve(out.swallowed = 'aborted');
+  });
+} else {
+  const photos = await listPhotos(db);
+  const p = photos[0];
+  const bmp = await createImageBitmap(p.blob);               // the stored Blob decodes again after reload
+  out.read = { count: photos.length, isBlob: p.blob instanceof Blob, type: p.blob.type, size: p.blob.size, w: bmp.width, h: bmp.height };
+  bmp.close();
+}
+out.photos = await count(db, 'photos');
+out.history = await count(db, 'history');
+window.__result = out;
+</script>

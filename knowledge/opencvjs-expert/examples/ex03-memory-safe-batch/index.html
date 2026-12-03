@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>ex03 — delete() every Mat: a leak-free batch vs a leaky one</title></head>
+<body>
+<img id="photo" src="/knowledge/_shared/fixtures/astronaut.png" alt="">
+<script src="/knowledge/_shared/tools/cv-loader.js"></script>
+<script src="/knowledge/opencvjs-expert/examples/ex02-face-blur-pipeline/blur-faces.js"></script>
+<script>
+// "You have to call delete method of cv.Mat to free memory allocated in Emscripten's heap."
+// The Wasm heap (cv.HEAP8.buffer) only ever grows, so we watch its size across a batch of photos.
+const heapMB = (cv) => +(cv.HEAP8.buffer.byteLength / 2 ** 20).toFixed(1);
+
+// Correct: every Mat this function creates is deleted in finally — even if blurFaces throws.
+function processPhotoSafely(cv, img, clf, big) {
+  const src = cv.imread(img), up = new cv.Mat();
+  try {
+    cv.resize(src, up, big, 0, 0, cv.INTER_LINEAR);     // simulate a 2048×2048 (4 MP) photo
+    return blurFaces(cv, up, clf, {}).length;
+  } finally { src.delete(); up.delete(); }
+}
+// Leaky: identical work, but forgets to delete `up` (16 MiB of RGBA pixels per call).
+function processPhotoLeaky(cv, img, clf, big) {
+  const src = cv.imread(img), up = new cv.Mat();
+  cv.resize(src, up, big, 0, 0, cv.INTER_LINEAR);
+  const n = blurFaces(cv, up, clf, {}).length;
+  src.delete();                                          // …`up` is never deleted
+  return n;
+}
+(async () => {
+  try {
+    const img = document.getElementById('photo');
+    if (!img.complete) await new Promise((r) => (img.onload = r));
+    const { cv } = await loadOpenCv('/_vendor/opencv.js');
+    const clf = await loadClassifier(cv, '/_vendor/haarcascade_frontalface_default.xml', 'haarcascade_frontalface_default.xml');
+    const big = new cv.Size(2048, 2048), N = 12;
+    const safe = [heapMB(cv)], leaky = [];
+    for (let i = 0; i < N; i++) { processPhotoSafely(cv, img, clf, big); safe.push(heapMB(cv)); }
+    leaky.push(heapMB(cv));
+    for (let i = 0; i < N; i++) { processPhotoLeaky(cv, img, clf, big); leaky.push(heapMB(cv)); }
+    clf.delete();
+    window.__result = { ok: true, startMB: safe[0], safe, leaky };
+  } catch (e) { window.__result = { ok: false, error: String(e && e.stack || e) }; }
+})();
+</script>
+</body>
+</html>
