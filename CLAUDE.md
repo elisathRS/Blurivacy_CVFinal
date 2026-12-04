@@ -17,7 +17,7 @@ Netlify, troubleshooting), and `docs/expert-roster.md` (the team).
 
 ## The team
 
-Twelve project subagents live in `.claude/agents/`. Their knowledge lives in 27 project skills in
+Twelve project subagents live in `.claude/agents/`. Their shared know-how lives in 27 project skills in
 `.claude/skills/<skill>/SKILL.md`, and each agent preloads its skills through its `skills:` field.
 The roster and skills matrix are in `docs/expert-roster.md`, and the agents' `skills:` lists match
 that matrix exactly.
@@ -36,6 +36,25 @@ that matrix exactly.
 | `privacy-security-reviewer` | Privacy and security audit (review-only) |
 | `netlify-deployment-engineer` | `netlify.toml`, headers, caching, vendoring opencv.js and the XML, deploy checks |
 | `technical-writer` | README, help, troubleshooting, decision records, final report |
+
+## Agent knowledge
+
+Each agent has a knowledge folder, `knowledge/<agent-name>/`, with `docs/` (reference notes from the
+official documentation, each with its source link) and `examples/` (small worked examples, each proven
+by a `*.check.mjs`). Every agent file has a "Before you answer" section: read all of your knowledge
+folder first, and prefer it over memory. Index and run instructions: `knowledge/README.md`.
+
+Run all the examples:
+
+```bash
+node knowledge/_shared/tools/fetch-assets.mjs && node knowledge/_shared/tools/run-all.mjs
+```
+
+Check the team (agents, skills and roster) after changing `.claude/`:
+
+```bash
+node knowledge/meta-agent/examples/ex01-team-validator/validate-team.mjs
+```
 
 ## How the team works
 
@@ -85,6 +104,7 @@ go back to the skill owner, or the orchestrator decides and records it in `docs/
 | `netlify.toml`, `public/vendor/`, `public/models/` | netlify-deployment-engineer |
 | `README.md`, `docs/help.md`, `docs/troubleshooting.md`, `docs/reports/final-report.md` | technical-writer |
 | `.claude/agents/`, `.claude/skills/`, `docs/expert-roster.md` | meta-agent |
+| `knowledge/<agent-name>/` | that agent (each expert keeps its own folder correct; the meta-agent keeps the set complete) |
 
 ## Conventions
 

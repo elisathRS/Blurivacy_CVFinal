@@ -1,0 +1,12 @@
+[
+  { "id": "flows",    "owner": "ux-designer-apple-hig",          "files": ["docs/design/ux-flows.md"] },
+  { "id": "pipeline", "owner": "opencvjs-expert",                "files": ["public/js/cv/pipeline.js"] },
+  { "id": "worker",   "owner": "webassembly-expert",             "files": ["public/cv-worker.js", "public/js/cv-client.js"] },
+  { "id": "db",       "owner": "indexeddb-expert",               "files": ["public/js/db.js", "public/js/model-cache.js"] },
+  { "id": "visual",   "owner": "ui-designer-apple-liquid-glass", "deps": ["flows"], "files": ["public/css/tokens.css", "docs/design/visual-spec.md"] },
+  { "id": "shell",    "owner": "frontend-engineer",              "deps": ["flows", "pipeline", "worker", "db"], "files": ["public/index.html", "public/js/app.js"] },
+  { "id": "tests",    "owner": "qa-test-engineer",               "deps": ["visual", "shell"], "files": ["tests/e2e.spec.mjs"] },
+  { "id": "privacy",  "owner": "privacy-security-reviewer",      "deps": ["visual", "shell"], "files": ["docs/reviews/privacy-security-review.md"] },
+  { "id": "deploy",   "owner": "netlify-deployment-engineer",    "deps": ["visual", "shell"], "files": ["netlify.toml"] },
+  { "id": "docs",     "owner": "technical-writer",               "deps": ["tests", "privacy", "deploy"], "files": ["README.md", "docs/help.md"] }
+]

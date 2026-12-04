@@ -17,11 +17,21 @@ Ready means `cv` is resolved **and** `typeof cv.getBuildInformation === 'functio
 // classic worker
 self.Module = { onAbort: (w) => self.postMessage({ type: 'fatal', error: 'OpenCV aborted: ' + w }) };
 importScripts('/vendor/opencv/4.13.0/opencv.js');           // throws NETWORK_ERROR on 404
-let c = self.cv;
-if (c instanceof Promise) c = await c;                       // 4.x MODULARIZE build
-if (!c.getBuildInformation) await new Promise((r) => (c.onRuntimeInitialized = r)); // legacy builds
-self.cv = c;
+// Resolve with a WRAPPER { cv }: the loaded module is a thenable, so resolve(module) or
+// `await module` calls its .then again and again and the worker hangs (verified).
+const { cv } = await new Promise((resolve, reject) => {
+  const t = setTimeout(() => reject(new Error('OpenCV.js not ready after 60 s')), 60000);
+  const done = (m) => { clearTimeout(t); resolve({ cv: m }); };
+  const c = self.cv;
+  if (c instanceof Promise || typeof c.then === 'function') c.then(done, reject);
+  else if (c.Mat) done(c);
+  else c.onRuntimeInitialized = () => done(c);               // legacy builds
+});
+self.cv = cv;
 ```
+
+Never `return cv` from an `async` function and never `resolve(cv)`: both adopt the thenable. Verified loader:
+`knowledge/_shared/tools/cv-loader.js`, pitfalls in `knowledge/opencvjs-expert/docs/09-verified-pitfalls.md`.
 
 Rules:
 - Every loader **rejects** on script error and on a timeout (60–90 s). It never hangs forever.

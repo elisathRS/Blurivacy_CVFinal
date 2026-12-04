@@ -16,6 +16,6 @@ The privacy promise (verify each item in review):
 Headers (Netlify):
 - Set `X-Content-Type-Options: nosniff`, `Referrer-Policy: no-referrer`, and `Permissions-Policy: camera=(self), microphone=(), geolocation=()`.
 - **No COOP/COEP**: they're not needed for single-threaded OpenCV.js, and they break cross-origin resources.
-- **CSP** (optional; test it before shipping): `default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; worker-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`. Embind needs `'unsafe-eval'` (`new Function`).
+- **CSP** (optional; test it before shipping): `default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; worker-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' data:; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'`. Measured with the 4.12.0 build: `'wasm-unsafe-eval'` alone gives `EvalError` (Embind uses `new Function`), so `'unsafe-eval'` is required; `connect-src` needs `data:` for zero violations because the single-file build fetches its embedded Wasm from a `data:` URL. `Permissions-Policy: camera=()` makes `getUserMedia` fail with `NotAllowedError`, so keep `camera=(self)`. Details: `knowledge/privacy-security-reviewer/docs/01-csp-and-wasm.md`.
 
 Review output: `docs/reviews/privacy-security-review.md`. Each finding gets a severity, evidence (file:line) and a fix.

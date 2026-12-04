@@ -7,7 +7,7 @@ description: "Detect faces with OpenCV.js CascadeClassifier and haarcascade_fron
 
 Load the model:
 1. Get the XML bytes from the Cache API (skill `cache-api-asset-caching`). Model path: `/models/opencv-4.13.0/haarcascade_frontalface_default.xml` (930,127 B).
-2. Validate that the bytes contain `<opencv_storage>`. If they are HTML, a wrong path hit a fallback.
+2. Validate that the first **4096** bytes contain `<opencv_storage>` (it is at byte 2131, so a 300-byte scan misses it) and no `<html`. If they are HTML, a wrong path hit a fallback.
 3. `try { cv.FS_unlink('/' + name) } catch {}`, then `cv.FS_createDataFile('/', name, bytes, true, false, false)`. `FS_createDataFile` throws if the file already exists.
 4. `const clf = new cv.CascadeClassifier(); const ok = clf.load(name);`. `load` takes an **FS path, not a URL**, and returns a boolean. If `!ok || clf.empty()`, delete it and throw.
 5. Create **one** classifier per worker and reuse it. Call `.delete()` only on shutdown.

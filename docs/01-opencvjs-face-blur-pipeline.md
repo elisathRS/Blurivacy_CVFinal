@@ -75,7 +75,7 @@ Signatures are quoted from the 4.13.0 tutorials.
 | Blur | `cv.GaussianBlur(src, dst, ksize, sigmaX, sigmaY = 0, borderType = cv.BORDER_DEFAULT)` | "if both sigmas are zeros, they are computed from ksize.width and ksize.height [...] it is recommended to specify all of ksize, sigmaX, and sigmaY." The kernel size must be **positive and odd**. |
 | Show | `cv.imshow(canvasSource, mat)` | "canvas element or id". 8-bit Mats are "displayed as is". **Main thread only.** |
 | Show (worker-safe) | `new ImageData(new Uint8ClampedArray(dst.data), dst.cols, dst.rows)` | What `imshow` does internally (from *Getting Started with Images*). Then `putImageData` on an `OffscreenCanvas`. |
-| Copy | `src.clone()`, `src.copyTo(dst, mask)` | |
+| Copy | `src.copyTo(dst, mask)`, `src.clone()` | `clone()` is **shallow** in builds without 4.13's `helpers.js` fix (verified with 4.12.0); `copyTo` is always deep |
 | Memory | `mat.delete()` | "You have to call delete method of cv.Mat to free memory allocated in Emscripten's heap." |
 | Webcam (main thread) | `new cv.VideoCapture(videoElement)` + `cap.read(mat)` | Used in the camera face detection tutorial. Simpler for us: draw one video frame to a canvas (§6). |
 
@@ -140,19 +140,19 @@ settles is the most common cause of a "stuck on Loading…" UI (doc 05).
 export function loadOpenCv(url, { timeoutMs = 60_000 } = {}) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => reject(new Error(`OpenCV.js not ready after ${timeoutMs} ms`)), timeoutMs);
-    const done = (cvReady) => { clearTimeout(timer); resolve(cvReady); };
+    // Resolve with a WRAPPER { cv }. The loaded module is a thenable: resolve(module) or `await module`
+    // calls its .then again and again, and the page freezes (verified, knowledge/opencvjs-expert/docs/09).
+    const done = (m) => { clearTimeout(timer); resolve({ cv: m }); };
 
     const s = document.createElement('script');
     s.async = true;
     s.src = url;
     s.onerror = () => { clearTimeout(timer); reject(new Error(`Failed to load ${url}`)); };
-    s.onload = async () => {
-      try {
-        let c = self.cv;
-        if (c instanceof Promise) c = await c;                // 4.x MODULARIZE build
-        if (c && c.getBuildInformation) return done(c);       // ready
-        c.onRuntimeInitialized = () => done(c);               // legacy build
-      } catch (e) { clearTimeout(timer); reject(e); }
+    s.onload = () => {
+      const c = self.cv;
+      if (c instanceof Promise || typeof c.then === 'function') c.then(done, reject); // 4.x MODULARIZE build
+      else if (c.Mat) done(c);                                                      // already ready
+      else c.onRuntimeInitialized = () => done(c);                                  // legacy build
     };
     document.head.appendChild(s);
   });
@@ -160,8 +160,8 @@ export function loadOpenCv(url, { timeoutMs = 60_000 } = {}) {
 ```
 
 Notes:
-- Once you `await` it, assign the result back (`self.cv = c`) so other code sees the ready object.
-  The docs do the same thing with `cv = await cv`.
+- Use it as `const { cv } = await loadOpenCv(url)`, then assign `self.cv = cv` so other code sees the
+  ready object. Never `return cv` from an `async` function: that adopts the thenable and hangs too.
 - `cv.getBuildInformation()` is a cheap way to check that the build is ready, and it prints the
   build flags (SIMD, threads). Log it once for debugging.
 - An Emscripten `Module.onAbort` hook exists in the build. Set it before loading to surface fatal
@@ -220,8 +220,8 @@ async function getCascadeBytes() {
   const res = await fetch(CASCADE_URL);
   if (!res.ok) throw new Error(`Cascade HTTP ${res.status}`);
   const buf = await res.arrayBuffer();
-  const head = new TextDecoder().decode(buf.slice(0, 200));
-  if (!head.includes('<opencv_storage>')) throw new Error('Cascade is not an OpenCV XML (got HTML?)');
+  const head = new TextDecoder().decode(buf.slice(0, 4096)); // <opencv_storage> is at byte 2131
+  if (!head.includes('<opencv_storage>') || /<html|<!doctype html/i.test(head)) throw new Error('Cascade is not an OpenCV XML (got HTML?)');
   await assets.put({ name: CASCADE_NAME, version: '4.13.0', bytes: buf, size: buf.byteLength });
   return new Uint8Array(buf);
 }

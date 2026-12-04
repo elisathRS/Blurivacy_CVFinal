@@ -26,7 +26,7 @@ repo. 10 MB is fine for git. GitHub warns at 50 MB and rejects files over 100 MB
 
 ### Recommended layout
 
-```
+```text
 / (repo root)
 ├── netlify.toml
 ├── docs/                       ← this research (not published)
@@ -81,7 +81,12 @@ everything below that point (the parser turns `/segment/*` into a catch-all rege
   [headers.values]
     Content-Type = "application/wasm"
 
-# App shell: always revalidate so a new deploy is picked up immediately
+# App shell: always revalidate so a new deploy is picked up immediately.
+# "/index.html" does not match a request for "/", so the root gets its own rule.
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
 [[headers]]
   for = "/index.html"
   [headers.values]
@@ -103,7 +108,7 @@ everything below that point (the parser turns `/segment/*` into a catch-all rege
 The equivalent `public/_headers` file (same parser: a path line starting with `/`, then indented
 `Name: value` lines. `#` starts a comment. A repeated header name under one path is joined with `", "`):
 
-```
+```text
 /vendor/*
   Cache-Control: public, max-age=31536000, immutable
 /models/*
@@ -129,7 +134,7 @@ error inside opencv.js (doc 05).
 | Extension | Must be | Why |
 |---|---|---|
 | `.js` (opencv.js, worker) | `text/javascript` (or `application/javascript`) | Worker scripts and `importScripts` with a wrong type are refused when `X-Content-Type-Options: nosniff` is set. |
-| `.wasm` | **`application/wasm`** | `WebAssembly.instantiateStreaming` requires it. Otherwise Emscripten logs `wasm streaming compile failed` and `falling back to ArrayBuffer instantiation` (slower, but it works). Not relevant for the single-file build. |
+| `.wasm` | **`application/wasm`**, exactly | `WebAssembly.instantiateStreaming` requires it. Chromium rejected `application/wasm; charset=utf-8` too (verified). Otherwise Emscripten logs `wasm streaming compile failed` and `falling back to ArrayBuffer instantiation` (slower, but it works). Not relevant for the single-file build. |
 | `.xml` | `application/xml` or `text/xml` | We fetch it as `arrayBuffer()`, so the type doesn't affect parsing. Setting it explicitly avoids surprises. |
 
 Netlify's CDN infers `Content-Type` from the extension and is expected to serve `.wasm` as
@@ -184,7 +189,10 @@ docs if you add bigger models.
 - **Content-Security-Policy**: if you add one, OpenCV.js needs
   `script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'`. `'wasm-unsafe-eval'` is needed to compile Wasm
   (MDN). `'unsafe-eval'` is needed because the Embind glue in opencv.js calls `new Function(...)`
-  (verified in the build). Also allow `worker-src 'self'`, `img-src 'self' blob: data:` (object URLs for the
+  (verified in the build; with `'wasm-unsafe-eval'` alone the 4.12.0 build throws `EvalError`). Add
+  `connect-src 'self' data:`: the single-file build fetches its embedded Wasm from a `data:` URL, and
+  without `data:` every load logs a CSP violation (measured in
+  `knowledge/privacy-security-reviewer/examples/ex03-csp-for-opencvjs`). Also allow `worker-src 'self'`, `img-src 'self' blob: data:` (object URLs for the
   library), and `media-src 'self' blob:` for webcam preview. Test it in the browser console before you
   ship it.
 - **HTTPS** is automatic on Netlify (`*.netlify.app` and custom domains). That matters because

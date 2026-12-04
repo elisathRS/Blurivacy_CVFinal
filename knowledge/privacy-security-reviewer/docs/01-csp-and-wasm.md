@@ -24,7 +24,7 @@
 
 A CSP is optional for a static site with no user-generated HTML, but if one is added, this is the tested minimum:
 
-```
+```text
 default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; connect-src 'self' data:;
 img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'
 ```

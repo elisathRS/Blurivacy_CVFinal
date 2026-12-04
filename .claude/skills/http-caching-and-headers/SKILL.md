@@ -22,6 +22,10 @@ Netlify syntax (from Netlify's headers parser): `[[headers]]` + `for = "/path"` 
     Cache-Control = "public, max-age=31536000, immutable"
     Content-Type = "application/xml; charset=utf-8"
 [[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+[[headers]]
   for = "/index.html"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
@@ -32,6 +36,7 @@ Netlify syntax (from Netlify's headers parser): `[[headers]]` + `for = "/path"` 
 ```
 
 Rules:
+- `for = "/index.html"` does **not** match a request for `/` (verified with `@netlify/headers-parser`), so the root needs its own rule.
 - Long `immutable` caching **only** on versioned paths (`4.13.0`). A version bump means a new path.
 - The app shell and JS modules use `must-revalidate`, or fingerprinted filenames if you want them cached long.
 - Don't set the same header in overlapping rules (for example `/*` and `/vendor/*`), because the values can combine.

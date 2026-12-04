@@ -26,7 +26,12 @@ async function getCascadeBytes() {
   await cache.put(CASCADE_URL, new Response(buf, { headers: { 'Content-Type': 'application/xml' } }));
   return new Uint8Array(buf);
 }
-const isCascade = (buf) => new TextDecoder().decode(buf.slice(0, 300)).includes('<opencv_storage>');
+// <opencv_storage> sits at byte 2131 of haarcascade_frontalface_default.xml (after a long licence comment),
+// so scan 4096 bytes, and reject an HTML fallback page served with 200 (verified).
+const isCascade = (buf) => {
+  const head = new TextDecoder().decode(buf.slice(0, 4096));
+  return head.includes('<opencv_storage>') && !/<html|<!doctype html/i.test(head);
+};
 
 async function pruneOldModelCaches() {
   for (const k of await caches.keys())

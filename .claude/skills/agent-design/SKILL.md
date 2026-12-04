@@ -21,4 +21,4 @@ Team rules:
 Review after each wave:
 - Did agents stay in scope? Did they repeat work? Were hand-offs complete?
 - Update the prompts, skills and roster together. Record the changes in `docs/team-changelog.md`.
-- Validate the YAML: run `claude plugin validate .claude/agents`, or parse the frontmatter with a script.
+- Validate: `node knowledge/meta-agent/examples/ex01-team-validator/validate-team.mjs` checks every rule above against `.claude/` and the roster. Reference notes with source links: `knowledge/meta-agent/docs/`.

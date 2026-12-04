@@ -16,6 +16,7 @@ Runtime behaviour:
 - Fatal errors (out of memory, assertion) call `Module.onAbort`. After an abort, every `cv.*` call throws, so terminate and respawn the worker.
 - OpenCV C++ exceptions reach JS as **numbers**. Convert them with `cv.exceptionFromPtr(err).msg`.
 - A self-built `--disable_single_file` build needs `opencv_js.wasm` served as `application/wasm`. Otherwise the console shows `wasm streaming compile failed` and then `falling back to ArrayBuffer instantiation`.
-- CSP: compiling Wasm needs `'wasm-unsafe-eval'`, and Embind uses `new Function`, which needs `'unsafe-eval'`. Prefer no CSP header unless tested.
+- CSP: compiling Wasm needs `'wasm-unsafe-eval'`, and Embind uses `new Function`, which needs `'unsafe-eval'` (alone, `'wasm-unsafe-eval'` gives `EvalError`, verified). Add `connect-src 'self' data:`: the single-file build fetches its Wasm from a `data:` URL. Prefer no CSP header unless tested.
+- A split build's `.wasm` must be served as exactly `application/wasm`: `instantiateStreaming` rejected `application/wasm; charset=utf-8` and `application/octet-stream` with `TypeError` (verified).
 
 Details: `docs/02-webassembly-memory-and-web-workers.md` §1–2.

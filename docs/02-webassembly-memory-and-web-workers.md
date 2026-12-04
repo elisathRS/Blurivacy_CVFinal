@@ -166,7 +166,7 @@ classic.
 
 ### Reference architecture
 
-```
+```text
 main thread (UI)                                 cv-worker.js (classic dedicated worker)
 ──────────────────                               ─────────────────────────────────────────
 file / webcam frame
@@ -191,19 +191,23 @@ self.Module = { onAbort: (what) => self.postMessage({ type: 'fatal', error: 'Ope
 
 async function init() {
   importScripts('/vendor/opencv/4.13.0/opencv.js');      // throws NETWORK_ERROR if 404
-  let c = self.cv;
-  if (c instanceof Promise) c = await c;
-  if (!c.getBuildInformation) await new Promise((r) => (c.onRuntimeInitialized = r));
+  // The module is a thenable: never `await` it or return it from an async function (that hangs, verified).
+  const [c] = await new Promise((res, rej) => {
+    const m = self.cv, done = (x) => res([x]);            // wrap it so the promise doesn't adopt it
+    if (m instanceof Promise || typeof m.then === 'function') m.then(done, rej);
+    else if (m.Mat) done(m);
+    else m.onRuntimeInitialized = () => done(m);
+  });                                                     // unwrap only after the await
   self.cv = c;
   classifier = await loadClassifier(c);                   // doc 01 §4 (fetch + FS + load)
-  return c;
+  return { cv: c };                                       // a wrapper, not the thenable
 }
 
 self.onmessage = async (e) => {
   const msg = e.data;
   try {
     if (msg.type === 'init') { cvReady ??= init(); await cvReady; return self.postMessage({ type: 'ready', id: msg.id }); }
-    const cv = await cvReady;
+    const { cv } = await cvReady;
     if (msg.type === 'blur') {
       const t0 = performance.now();
       const { bitmap, opts } = msg;

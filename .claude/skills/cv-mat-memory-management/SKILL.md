@@ -23,4 +23,8 @@ function withMats(fn) {
 Budget: a 12 MP RGBA Mat is 46.5 MiB, and one leak per photo hits the 1 GB cap after about 20 photos.
 Leak test: process the same photo 30 times. The worker's memory (Task Manager) or `cv.HEAP8.buffer.byteLength`, if exported, must plateau.
 
+**Copy with `copyTo`, not `clone()`.** Builds made with Emscripten ≥ 3.1.71 without OpenCV 4.13's
+`helpers.js` fix give a **shallow** `clone()` (same data pointer, verified with the 4.12.0 build). Use
+`const c = new cv.Mat(); src.copyTo(c);` (always deep), or `mat_clone()` where it exists.
+
 Review checklist: every `new cv.*`, `roi(` and `clone(` has a matching `delete` on **all** paths, including exceptions.

@@ -158,7 +158,7 @@ say. The others use it in their own work.
 
 ## 4. Who reports to whom, and the order of work
 
-```
+```text
                           META  (designs and tunes every agent below)
                             │
                            ORC  (plans, assigns, integrates, enforces the project decision)

@@ -11,7 +11,7 @@ OpenCV 4.13.0 compiled to **WebAssembly**) and **applies Gaussian blur to each f
 blurred photo is **saved in IndexedDB**, so the library survives page refreshes. No server and no
 uploads: images never leave the device.
 
-```
+```text
  ┌─────────────── Browser (main thread: UI only) ───────────────┐      ┌──── Web Worker (classic) ────┐
  │ <input type=file> / getUserMedia ─▶ createImageBitmap ───────┼─────▶│ importScripts(opencv.js)     │
  │                                                               │ xfer │ cv = await cv                │

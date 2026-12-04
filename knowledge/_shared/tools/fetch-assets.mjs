@@ -1,6 +1,6 @@
 // Downloads the assets the runnable examples need into knowledge/_shared/.cache (git-ignored).
 //   - haarcascade_frontalface_default.xml from the official opencv/opencv repo at tag 4.13.0
-//   - test-only npm packages (@axe-core/playwright, @netlify/headers-parser) into .cache/node_modules
+//   - test-only npm packages (@axe-core/playwright, @netlify/headers-parser, yaml) into .cache/node_modules
 //   - opencv.js 4.13.0 from docs.opencv.org; if that host is unreachable, the single-file
 //     4.12.0 build from the npm package @techstark/opencv-js (same build format) as a fallback.
 import fs from 'node:fs';
@@ -38,8 +38,8 @@ async function main() {
       fs.writeFileSync(path.join(CACHE, 'opencv.js.SOURCE'), `${meta.dist.tarball} (package/dist/opencv.js)\n`);
     }
   }
-  // Test-only npm packages used by some checks (accessibility scan, Netlify header parser), installed into the cache.
-  const pkgs = ['@axe-core/playwright@4.14.1', '@netlify/headers-parser@10.1.1'];
+  // Test-only npm packages used by some checks (accessibility scan, Netlify header parser, YAML frontmatter), installed into the cache.
+  const pkgs = ['@axe-core/playwright@4.14.1', '@netlify/headers-parser@10.1.1', 'yaml@2.8.1'];
   const nm = path.join(CACHE, 'node_modules');
   if (!pkgs.every((p) => fs.existsSync(path.join(nm, p.slice(0, p.lastIndexOf('@')), 'package.json')))) {
     const { execFileSync } = await import('node:child_process');
