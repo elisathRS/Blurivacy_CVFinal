@@ -1,0 +1,17 @@
+{
+  "algorithm": "sha256",
+  "files": {
+    "models/opencv-4.13.0/haarcascade_frontalface_default.xml": {
+      "sha256": "0f7d4527844eb514d4a4948e822da90fbb16a34a0bbbbc6adc6498747a5aafb0",
+      "bytes": 930127
+    },
+    "vendor/README.md": {
+      "sha256": "3ea7f7520275e015cf12696f8fa78dc87728ae19a6bc9d5b0e7536524cc3f310",
+      "bytes": 1470
+    },
+    "vendor/opencv/4.13.0/opencv.js": {
+      "sha256": "63366510248adf3a7eddf3e793dd825404efb7df3749f4d6f8557c7fa4ca8aa0",
+      "bytes": 10964323
+    }
+  }
+}
