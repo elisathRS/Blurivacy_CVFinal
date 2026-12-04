@@ -1,0 +1,67 @@
+# Blurivacy: static site on Netlify (owner: netlify-deployment-engineer).
+# No build command, no functions, no redirects. Everything in public/ is served as-is.
+# Deliberately NO "/* /index.html 200" fallback: a missing .js/.xml must be a real 404, not HTML with 200.
+
+[build]
+  publish = "public"
+
+# ---- Cache-Control: exactly one rule can set it for any path (no overlaps) ----
+
+# Versioned, never-changing assets (the version is in the path): one year, immutable.
+[[headers]]
+  for = "/vendor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/models/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+    Content-Type = "application/xml; charset=utf-8"
+
+# App shell, scripts, styles and the worker: always revalidate, so a new deploy shows up on the next load.
+# "/" needs its own rule: the "/index.html" pattern does not match a request for "/".
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/cv-worker.js"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/js/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/css/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+# ---- MIME types ----
+# opencv.js 4.13.0 is the official single-file build (Wasm embedded as base64), so no .wasm file ships today.
+# If a split build is ever vendored, its .wasm must be served as application/wasm for
+# WebAssembly.instantiateStreaming. No Cache-Control here: /vendor/* already sets it.
+[[headers]]
+  for = "/*.wasm"
+  [headers.values]
+    Content-Type = "application/wasm"
+
+# ---- Security and privacy headers for every path (no Cache-Control here) ----
+# CSP: only this origin. 'wasm-unsafe-eval' compiles OpenCV's WebAssembly; 'unsafe-eval' is needed by
+# OpenCV.js's Embind glue (new Function). connect-src 'self' data: means the browser itself blocks any upload.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'unsafe-eval'; connect-src 'self' data:; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
+    Permissions-Policy = "camera=(self), microphone=(), geolocation=()"

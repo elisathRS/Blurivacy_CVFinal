@@ -1,0 +1,10 @@
+{
+  "name": "blurivacy",
+  "private": true,
+  "description": "Face blur for privacy, 100% in the browser (OpenCV.js 4.13.0, Web Worker, IndexedDB). Static site: no build step, no runtime dependencies.",
+  "type": "module",
+  "scripts": {
+    "start": "node tests/server.mjs 8888",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs"
+  }
+}
