@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Blur faces in your photos, entirely on your device. Nothing is uploaded.">
+  <title>Blurivacy: blur faces before you share</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar glass">
+    <a class="brand" href="./" aria-label="Blurivacy home"><span class="brand-mark" aria-hidden="true"></span>Blurivacy</a>
+    <nav aria-label="Main">
+      <a class="nav-link" href="how-it-works.html">How it works</a>
+      <a class="nav-link" href="resources.html">Resources</a>
+    </nav>
+  </header>
+
+  <div id="banner" class="banner" role="alert" hidden>
+    <span id="banner-text"></span>
+    <button type="button" id="banner-action" class="btn small" hidden>Reload</button>
+  </div>
+
+  <main id="main">
+    <section class="hero">
+      <h1>Blur faces before you share.</h1>
+      <p class="lede">Faces are blurred on your device. Nothing is uploaded, and originals are never saved.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="add-heading">
+      <div class="status-row">
+        <div id="status" class="status" role="status" aria-live="polite" data-state="loading-opencv">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="status-text">Loading OpenCV… (step 1 of 2)</span>
+        </div>
+        <button type="button" id="retry" class="btn small" hidden>Try Again</button>
+      </div>
+      <progress id="progress" class="progress" aria-label="Progress"></progress>
+
+      <div id="drop-zone" class="drop-zone">
+        <h2 id="add-heading">Add a photo</h2>
+        <p class="hint">Upload a photo, drop one here, or take one with your camera.</p>
+        <div class="actions">
+          <button type="button" id="upload-btn" class="btn primary" disabled>Upload Photo</button>
+          <button type="button" id="camera-btn" class="btn" disabled>Take Photo</button>
+          <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,image/gif,image/bmp,image/avif" hidden>
+        </div>
+        <div class="samples">
+          <span class="samples-label">No photo handy?</span>
+          <button type="button" class="btn small sample-btn" data-sample="samples/sample-1-astronaut.jpg" data-name="Sample 1" disabled>Try Sample 1</button>
+          <button type="button" class="btn small sample-btn" data-sample="samples/sample-2-group.jpg" data-name="Sample 2" disabled>Try Sample 2</button>
+        </div>
+        <fieldset class="segmented" id="strength">
+          <legend>Blur strength</legend>
+          <label><input type="radio" name="strength" value="strong" checked><span>Strong</span></label>
+          <label><input type="radio" name="strength" value="max"><span>Maximum</span></label>
+        </fieldset>
+      </div>
+
+      <div id="camera" class="camera" hidden>
+        <p class="hint" id="camera-context">Your camera is used only on this device.</p>
+        <video id="camera-video" playsinline muted aria-label="Camera preview"></video>
+        <div class="actions">
+          <button type="button" id="capture-btn" class="btn primary" disabled>Capture</button>
+          <button type="button" id="camera-cancel" class="btn">Cancel</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="result" class="panel result" aria-labelledby="result-heading" hidden>
+      <h2 id="result-heading">Result</h2>
+      <figure>
+        <img id="result-img" alt="">
+        <figcaption id="result-caption"></figcaption>
+      </figure>
+      <div class="actions">
+        <button type="button" id="save-anyway" class="btn primary" hidden>Save Anyway</button>
+        <a id="result-download" class="btn" href="#" download hidden>Download</a>
+        <button type="button" id="result-delete" class="btn danger" hidden>Delete</button>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="library-heading">
+      <div class="section-head">
+        <h2 id="library-heading">Library</h2>
+        <span id="library-count" class="muted"></span>
+      </div>
+      <div id="library-empty" class="empty" hidden>
+        <p class="empty-title">Blur faces before you share.</p>
+        <p class="muted">Faces are blurred on your device. Nothing is uploaded, and originals are never saved.</p>
+      </div>
+      <ul id="library-grid" class="grid" aria-label="Saved photos"></ul>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p id="storage-text" class="muted">Checking storage…</p>
+    <div class="footer-actions">
+      <a href="how-it-works.html">How it works</a>
+      <a href="resources.html">Resources</a>
+      <button type="button" id="reset-btn" class="btn small danger-outline">Reset app data</button>
+    </div>
+  </footer>
+
+  <div id="toast" class="toast glass" role="status" aria-live="polite" hidden></div>
+
+  <dialog id="viewer" class="sheet" aria-labelledby="viewer-title">
+    <h2 id="viewer-title"></h2>
+    <p id="viewer-meta" class="muted"></p>
+    <img id="viewer-img" alt="">
+    <div class="actions">
+      <a id="viewer-download" class="btn primary" href="#" download>Download</a>
+      <button type="button" id="viewer-delete" class="btn danger">Delete</button>
+      <button type="button" id="viewer-close" class="btn">Close</button>
+    </div>
+  </dialog>
+
+  <dialog id="reset-dialog" class="sheet alert" role="alertdialog" aria-labelledby="reset-title" aria-describedby="reset-message">
+    <h2 id="reset-title">Reset Blurivacy?</h2>
+    <p id="reset-message">This deletes every saved photo, your settings and the cached face detector on this device. This can't be undone.</p>
+    <div class="actions">
+      <button type="button" id="reset-cancel" class="btn" autofocus>Cancel</button>
+      <button type="button" id="reset-confirm" class="btn danger">Reset</button>
+    </div>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>How it works · Blurivacy</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar glass">
+    <a class="brand" href="./" aria-label="Blurivacy home"><span class="brand-mark" aria-hidden="true"></span>Blurivacy</a>
+    <nav aria-label="Main">
+      <a class="nav-link" href="how-it-works.html" aria-current="page">How it works</a>
+      <a class="nav-link" href="resources.html">Resources</a>
+    </nav>
+  </header>
+
+  <main id="main" class="article">
+    <section class="hero">
+      <h1>How it works</h1>
+      <p class="lede">Blurivacy finds faces in your photo and blurs them. All of it happens inside your browser, on your device. Your photos are never uploaded.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="steps">
+      <h2 id="steps">What happens when you add a photo</h2>
+      <ol class="pipeline">
+        <li><strong>Open.</strong> Your browser decodes the photo and turns it the right way up.</li>
+        <li><strong>Find faces.</strong> OpenCV makes a grey copy, evens out the light, and runs a face detector over it.</li>
+        <li><strong>Blur.</strong> Each face box is made a little bigger, then blurred with a Gaussian blur sized to the face.</li>
+        <li><strong>Save.</strong> The blurred photo is saved as a new JPEG in your browser's storage. The original is never saved.</li>
+      </ol>
+    </section>
+
+    <section class="panel" aria-labelledby="opencv">
+      <h2 id="opencv">OpenCV.js: the computer vision</h2>
+      <p>OpenCV is a free, open-source library for computer vision. OpenCV.js is the version that runs in a web browser. Blurivacy uses OpenCV.js 4.13.0.</p>
+      <p>To find faces, it uses a <strong>Haar cascade</strong>: a face detector trained long ago on many example faces. It slides a small window over the photo at many sizes and asks a chain of quick yes-or-no questions about light and dark patches, like "is the eye area darker than the cheeks?". Most windows fail the first questions and are skipped fast. Windows that pass every question are faces.</p>
+      <p>To hide a face, it uses a <strong>Gaussian blur</strong>: each pixel becomes a weighted average of its neighbours, with close neighbours counting most. With a big enough blur, the details that make a face recognisable are gone.</p>
+      <p>Limits: the detector looks for faces seen from the front. It can miss faces in profile, tilted, very small or in the dark, and it sometimes blurs something that isn't a face. Always check the result before you share.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="wasm">
+      <h2 id="wasm">WebAssembly and a Web Worker: fast, without freezing the page</h2>
+      <p>OpenCV is written in C++. <strong>WebAssembly</strong> (Wasm) is a compact format that browsers run at close to native speed, so the C++ code can run in your browser without being rewritten.</p>
+      <p>Finding faces takes some work. If it ran on the page itself, the page would freeze until it was done. So Blurivacy runs OpenCV in a <strong>Web Worker</strong>: a helper that works in the background while the page stays responsive. If the helper ever gets stuck, Blurivacy stops it and starts a fresh one.</p>
+      <p>Computer vision code in Wasm has to free its memory by hand. Blurivacy frees every image buffer after each photo, so memory stays flat however many photos you blur.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="idb">
+      <h2 id="idb">IndexedDB and the Cache API: storage on your device</h2>
+      <p><strong>IndexedDB</strong> is a database built into your browser. Blurivacy uses it to keep your Library: each blurred photo with its name and date, a small thumbnail, your settings and a short history. It stays there when you refresh or close the page.</p>
+      <p>The <strong>Cache API</strong> keeps a copy of the face detector file (about 0.9 MB), so the next visit starts faster.</p>
+      <p>This storage belongs to this browser on this device only. Other browsers, private windows and other devices don't see it. Clearing your browser's site data, or <strong>Reset app data</strong> at the bottom of the main page, deletes it.</p>
+    </section>
+
+    <section class="panel" aria-labelledby="privacy">
+      <h2 id="privacy">Privacy in one line</h2>
+      <p>No servers, no accounts, no uploads: Blurivacy is a set of static files, and your photos never leave your device.</p>
+      <p><a href="./">Back to Blurivacy</a> · <a href="resources.html">Resources and links</a></p>
+    </section>
+  </main>
+</body>
+</html>

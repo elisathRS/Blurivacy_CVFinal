@@ -1,0 +1,80 @@
+/* Blurivacy design tokens: Liquid Glass for the web (owner: Sable, ui-designer-apple-liquid-glass).
+   Glass is the functional layer (toolbar, status, toasts) floating over content; photos stay solid.
+   Contrast pairs are checked in docs/design/visual-spec.md (WCAG 2.2 AA). */
+:root {
+  color-scheme: light dark;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
+  --text-body: 1.0625rem;      /* 17px */
+  --text-callout: 1rem;        /* 16px */
+  --text-footnote: 0.8125rem;  /* 13px */
+  --text-title2: 1.375rem;     /* 22px */
+  --text-title: 1.75rem;       /* 28px */
+  --text-large: clamp(2rem, 5vw, 2.75rem);
+
+  --space-1: 4px; --space-2: 8px; --space-3: 12px; --space-4: 16px; --space-5: 20px; --space-6: 24px; --space-8: 32px; --space-12: 48px;
+  --radius-control: 999px; --radius-panel: 24px; --radius-card: 16px;
+  --hit-min: 44px;
+  --content-max: 1040px;
+
+  /* Light */
+  --bg: #f5f5f7;
+  --bg-tint-1: #dfe9ff;
+  --bg-tint-2: #f9e3ef;
+  --surface: #ffffff;
+  --surface-2: #f2f2f4;
+  --separator: rgba(60, 60, 67, 0.18);
+  --label: #1d1d1f;
+  --label-2: #545458;
+  --accent: #0060c7;
+  --on-accent: #ffffff;
+  --danger: #c4001a;
+  --success: #1a7f37;
+  --warning: #9a5b00;
+  --focus-ring: #0060c7;
+
+  --glass-tint: rgba(255, 255, 255, 0.62);
+  --glass-edge: rgba(255, 255, 255, 0.75);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.12);
+  --glass-blur: blur(24px) saturate(180%);
+  --glass-solid: #f2f2f4;
+  --panel-tint: rgba(255, 255, 255, 0.72);
+
+  --dur-fast: 160ms; --dur-base: 240ms; --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #000000;
+    --bg-tint-1: #0b1d3a;
+    --bg-tint-2: #2a0f22;
+    --surface: #1c1c1e;
+    --surface-2: #2c2c2e;
+    --separator: rgba(84, 84, 88, 0.6);
+    --label: #f5f5f7;
+    --label-2: #aeaeb2;
+    --accent: #4aa3ff;
+    --on-accent: #001a33;
+    --danger: #ff6b6b;
+    --success: #4cd964;
+    --warning: #ffb340;
+    --focus-ring: #4aa3ff;
+    --glass-tint: rgba(28, 28, 30, 0.66);
+    --glass-edge: rgba(255, 255, 255, 0.14);
+    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    --glass-solid: #1c1c1e;
+    --panel-tint: rgba(28, 28, 30, 0.72);
+  }
+}
+
+/* Reduce transparency or more contrast → glass becomes solid. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root { --glass-tint: var(--glass-solid); --glass-blur: none; --panel-tint: var(--surface); }
+}
+@media (prefers-contrast: more) {
+  :root { --label-2: var(--label); --glass-edge: currentColor; --separator: currentColor; }
+}
+/* Reduce motion: instant state changes. */
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur-fast: 0ms; --dur-base: 0ms; }
+}
