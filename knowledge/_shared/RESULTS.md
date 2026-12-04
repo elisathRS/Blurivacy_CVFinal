@@ -1,6 +1,6 @@
 # Example run results
 
-Run: 2026-12-04T00:01:07.391Z · Node v22.23.5 · opencv.js from: https://registry.npmjs.org/@techstark/opencv-js/-/opencv-js-4.12.0-release.1.tgz (package/dist/opencv.js)
+Run: 2026-12-04T01:25:50.464Z · Node v22.23.5 · opencv.js from: https://github.com/opencv/opencv/releases/download/4.13.0/opencv-4.13.0-docs.zip (doc/doxygen/html/opencv.js)
 
 | Example | Result |
 |---|---|
@@ -84,7 +84,7 @@ Run: 2026-12-04T00:01:07.391Z · Node v22.23.5 · opencv.js from: https://regist
     "v2 got versionchange → close()",
     "upgradeneeded 2→3"
   ],
-  "blockedMs": 303,
+  "blockedMs": 302,
   "indexNames": [
     "createdAt",
     "faceCount"
@@ -101,7 +101,7 @@ Run: 2026-12-04T00:01:07.391Z · Node v22.23.5 · opencv.js from: https://regist
   ✓ a new database fires upgradeneeded with oldVersion 0
   ✓ opening v2 while a v1 connection is open (and ignores versionchange) fires blocked
   ✓ the upgrade 1→2 runs only after the old connection closed
-  ✓ open(v2) stayed pending for 303 ms while blocked
+  ✓ open(v2) stayed pending for 302 ms while blocked
   ✓ the v2 migration added the faceCount index and existing data is queryable through it
   ✓ a connection that closes on versionchange does not block the next upgrade
   ✓ opening a lower version than on disk rejects with VersionError
@@ -193,8 +193,8 @@ Run: 2026-12-04T00:01:07.391Z · Node v22.23.5 · opencv.js from: https://regist
   "bytes": 930127
  },
  "vendor/opencv/4.13.0/opencv.js": {
-  "sha256": "bd0c3e6448043de04f6a64a12cb7b759f78c3ab8f7c35c9f2e0f71c88bb17103",
-  "bytes": 10872779
+  "sha256": "63366510248adf3a7eddf3e793dd825404efb7df3749f4d6f8557c7fa4ca8aa0",
+  "bytes": 10964323
  }
 }
   ✓ manifest lists both files with size and SHA-256
@@ -228,21 +228,22 @@ Run: 2026-12-04T00:01:07.391Z · Node v22.23.5 · opencv.js from: https://regist
 {
   "ok": true,
   "signals": [
+    "Module.onRuntimeInitialized",
     "cv was a thenable Module (older Emscripten)"
   ],
-  "readyMs": 470,
+  "readyMs": 475,
   "matOk": true,
   "cascadeBytes": 930127,
   "hasGetBuildInformation": true,
-  "version": "4.12.0",
+  "version": "4.13.0",
   "hasExceptionFromPtr": true
 }
   ✓ opencv.js and the cascade loaded without error (no hang, no thenable loop)
-  ✓ readiness detected via: cv was a thenable Module (older Emscripten)
+  ✓ readiness detected via: Module.onRuntimeInitialized, cv was a thenable Module (older Emscripten)
   ✓ cv.Mat works after readiness
-  ✓ cv.getBuildInformation() reports OpenCV 4.12.0
+  ✓ cv.getBuildInformation() reports OpenCV 4.13.0
   ✓ cascade is the 930,127-byte haarcascade_frontalface_default.xml (4.13.0)
-  i page-global Module.onRuntimeInitialized fired: false (informational: build-dependent)
+  i page-global Module.onRuntimeInitialized fired: true (informational: build-dependent)
 ```
 
 ## knowledge/opencvjs-expert/examples/ex02-face-blur-pipeline/face-blur-pipeline.check.mjs
@@ -266,7 +267,7 @@ Run: 2026-12-04T00:01:07.391Z · Node v22.23.5 · opencv.js from: https://regist
       "sharpAfter": 2.5
     }
   ],
-  "ms": 141,
+  "ms": 128,
   "cornerUnchanged": true
 }
   ✓ pipeline ran without error
@@ -327,7 +328,7 @@ input : APP0(JFIF) APP1(Exif) 0xdb 0xdb 0xc0 0xc4 0xc4 0xc4 0xc4 SOS
 ```text
 ✓ the full pipeline ran (4 faces detected and blurred across the test images)
   i 6 requests: index.html, astronaut.png, cv-loader.js, blur-faces.js, opencv.js, haarcascade_frontalface_default.xml
-  ✓ every request stayed on the app's own origin (http://127.0.0.1:42857)
+  ✓ every request stayed on the app's own origin (http://127.0.0.1:36897)
   ✓ every request is a GET without a body: no image bytes were sent anywhere
   ✓ static audit of the app-side example code: 0 findings
   ✓ the audit catches a planted leak: network call to an absolute external URL; request with a body; beacon (fire-and-forget upload)
@@ -363,10 +364,10 @@ script-src 'self' | connect-src 'self'
 ┌─────────┬────────────┬────────┬───────┬────┬────┬────┬─────────────┬─────┐
 │ (index) │ image      │ truths │ found │ tp │ fp │ fn │ iou         │ ms  │
 ├─────────┼────────────┼────────┼───────┼────┼────┼────┼─────────────┼─────┤
-│ 0       │ 'original' │ 1      │ 1     │ 1  │ 0  │ 0  │ '0.68'      │ 140 │
-│ 1       │ 'mirrored' │ 1      │ 1     │ 1  │ 0  │ 0  │ '0.64'      │ 117 │
-│ 2       │ 'pair'     │ 2      │ 2     │ 2  │ 0  │ 0  │ '0.65 0.64' │ 251 │
-│ 3       │ 'blank'    │ 0      │ 0     │ 0  │ 0  │ 0  │ ''          │ 23  │
+│ 0       │ 'original' │ 1      │ 1     │ 1  │ 0  │ 0  │ '0.68'      │ 122 │
+│ 1       │ 'mirrored' │ 1      │ 1     │ 1  │ 0  │ 0  │ '0.64'      │ 97  │
+│ 2       │ 'pair'     │ 2      │ 2     │ 2  │ 0  │ 0  │ '0.65 0.64' │ 207 │
+│ 3       │ 'blank'    │ 0      │ 0     │ 0  │ 0  │ 0  │ ''          │ 20  │
 └─────────┴────────────┴────────┴───────┴────┴────┴────┴─────────────┴─────┘
   precision 1.00 · recall 1.00 · F1 1.00 (tp 4, fp 0, fn 0)
   ✓ no faces are reported on a blank image (no false alarms on empty input)
@@ -409,7 +410,7 @@ fixture: heading jumps from h1 to h4 | code block without a language | shell pro
   ✓ catches: broken relative link nope.md
   ✓ catches: missing anchor #no-such-heading
   ✓ knowledge/: 102 Markdown files, 0 problems
-  ✓ docs/: 7 Markdown files, 0 problems
+  ✓ docs/: 8 Markdown files, 0 problems
   i README template at the repo root: links to docs/help.md, docs/troubleshooting.md do not exist yet (the writer creates them)
   ✓ README template: every other link resolves from the repo root (docs/README.md exists)
 ```
@@ -662,7 +663,7 @@ fixture: heading jumps from h1 to h4 | code block without a language | shell pro
         "load",
         "store"
       ],
-      "ms": 6.1,
+      "ms": 8.2,
       "memoryBytes": 65536
     },
     {
@@ -702,7 +703,7 @@ fixture: heading jumps from h1 to h4 | code block without a language | shell pro
     "sentByteLengthAfter": 0,
     "replyBytes": 31961088,
     "firstByte": 245,
-    "ms": 82.3
+    "ms": 57.6
   },
   "copy": {
     "sentByteLengthAfter": 16
